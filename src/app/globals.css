@@ -1,1 +1,268 @@
 @import "tailwindcss";
+
+:root {
+  --color-paper: #ffffff;
+  --color-ink: #000000;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --wrapper: 1400px;
+  --z-cursor: 2147483647;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* ---------- Homepage: one screen, heading on top, artboard fills the rest ---------- */
+
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
+}
+
+.home__title {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 60px 24px 0;
+  font-size: clamp(30px, 3.757vw, 52.6px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.home__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.stage {
+  /* Landscape artboard 2193.14 × 1011.64 */
+  --ratio: 2.16791;
+  position: relative;
+  width: min(100cqw, var(--wrapper), 100cqh * var(--ratio));
+  aspect-ratio: 2193.14 / 1011.64;
+}
+
+/* Footprint trails hug the screen edges, as on the design's page */
+.home__trail {
+  /* Prints land one per step and stay. The right trail waits for the
+     left one to finish (--start-after = left trail's print count). */
+  --step: 0.2s;
+  position: absolute;
+  pointer-events: none;
+}
+
+.home__trail svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--color-ink);
+  opacity: 0.1;
+}
+
+.paw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: paw-step 0.35s var(--ease-out) both;
+  animation-delay: calc((var(--start-after) + var(--i)) * var(--step));
+}
+
+@keyframes paw-step {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paw {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.home__trail--left {
+  left: -6.596vw;
+  bottom: -12.878%;
+  width: 53.365vw;
+  aspect-ratio: 737.33 / 530.48;
+}
+
+.home__trail--right {
+  right: -4.538vw;
+  top: -1.571%;
+  width: 25.547vw;
+  aspect-ratio: 561.88 / 996.75;
+}
+
+/* One link per industry: a disc with its name on the lower arc */
+.hole {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  /* 300-unit artwork around a 200-unit disc; disc = 15.371% of artboard */
+  width: 23.057%;
+  translate: -50% -50%;
+  pointer-events: none;
+  outline: none;
+}
+
+.hole__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hole__disc,
+.hole__label {
+  pointer-events: auto;
+}
+
+.hole__disc {
+  fill: var(--color-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 600ms var(--ease-out);
+}
+
+.hole:hover .hole__disc {
+  transform: scale(1.04);
+}
+
+.hole__label {
+  fill: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 34.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.hole__ring {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 3;
+  opacity: 0;
+}
+
+.hole:focus-visible .hole__ring {
+  opacity: 1;
+}
+
+/* Portrait screens: a staggered two-column artboard */
+@media (max-aspect-ratio: 1/1) {
+  .stage {
+    --ratio: 0.5556;
+    aspect-ratio: 1 / 1.8;
+  }
+
+  .home__trail--left {
+    left: -18vw;
+    bottom: -6%;
+    width: 100vw;
+  }
+
+  .home__trail--right {
+    right: -12vw;
+    top: -2%;
+    width: 50vw;
+  }
+
+  .hole {
+    left: var(--mx);
+    top: var(--my);
+    width: 54%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hole__disc {
+    transition: none;
+  }
+}
+
+/* ---------- Industry pages ---------- */
+
+.industry {
+  width: min(100% - 48px, var(--wrapper));
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-block: 32px 120px;
+}
+
+.industry__back {
+  display: inline-block;
+  padding: 10px 0;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.industry__back:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+.industry__title {
+  margin: 120px 0 0;
+  font-size: clamp(48px, 8vw, 120px);
+  font-weight: 500;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- Custom cursor ---------- */
+
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none;
+}
+
+html.has-custom-cursor :is(input, textarea, select, [contenteditable]) {
+  cursor: auto;
+}
+
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+  will-change: transform;
+}
+
+.cursor[data-visible="true"] {
+  opacity: 1;
+}
+
+.cursor svg {
+  display: block;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    transition: none;
+  }
+}
