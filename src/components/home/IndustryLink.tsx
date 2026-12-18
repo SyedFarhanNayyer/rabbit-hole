@@ -33,19 +33,24 @@ export function IndustryLink({ industry }: { industry: Industry }) {
           <path id={arcId} d={arc} />
         </defs>
         <circle className="hole__ring" cx={CENTER} cy={CENTER} r={DISC_R + 9} />
-        <circle
-          className="hole__disc"
-          cx={CENTER}
-          cy={CENTER}
-          r={DISC_R}
-          data-cursor-theme="dark"
-          data-cursor-shape="circle"
-        />
-        <text className="hole__label">
-          <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
-            {`·\u00A0\u00A0${industry.title.toUpperCase()}\u00A0\u00A0·`}
-          </textPath>
-        </text>
+        {/* Entrance motion runs on these wrappers; hover runs on the shapes inside. */}
+        <g className="hole__pop">
+          <circle
+            className="hole__disc"
+            cx={CENTER}
+            cy={CENTER}
+            r={DISC_R}
+            data-cursor-theme="dark"
+            data-cursor-shape="circle"
+          />
+        </g>
+        <g className="hole__swing">
+          <text className="hole__label">
+            <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
+              {`·\u00A0\u00A0${industry.title.toUpperCase()}\u00A0\u00A0·`}
+            </textPath>
+          </text>
+        </g>
       </svg>
     </Link>
   );

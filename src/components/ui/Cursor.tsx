@@ -11,7 +11,7 @@ const SCALE = VIEW_W / WIDTH;
 const HOTSPOT_X = 0.5;
 const HOTSPOT_Y = 0.5;
 
-const DARK_SELECTOR = '[data-cursor-theme="dark"]';
+const THEMED_SELECTOR = "[data-cursor-theme]";
 const NATIVE_SELECTOR =
   'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 const DARK_MASK_ID = "cursor-dark-mask";
@@ -40,6 +40,18 @@ export function Cursor() {
       const html = document.documentElement;
       html.classList.add("has-custom-cursor");
 
+      // A popover lives in the top layer, so the cursor can be raised
+      // above modal dialogs (dispatch "cursor:raise" after showModal()).
+      const raise = () => {
+        try {
+          if (root.matches(":popover-open")) root.hidePopover();
+          root.showPopover();
+        } catch {
+          // Popover unsupported: the z-index keeps it above normal content.
+        }
+      };
+      raise();
+
       let x = -100;
       let y = -100;
       let frame = 0;
@@ -59,27 +71,34 @@ export function Cursor() {
         const right = left + WIDTH;
         const bottom = top + HEIGHT;
 
-        let shapes = "";
-        document.querySelectorAll(DARK_SELECTOR).forEach((el) => {
+        // Dark areas paint the carrot white; light areas laid over them
+        // (a white popup on a black page) paint it back to its real colours.
+        const darkShapes: string[] = [];
+        const lightShapes: string[] = [];
+        document.querySelectorAll(THEMED_SELECTOR).forEach((el) => {
           const r = el.getBoundingClientRect();
           if (r.right <= left || r.left >= right || r.bottom <= top || r.top >= bottom) {
             return;
           }
+          let shape: string;
           if (el.getAttribute("data-cursor-shape") === "circle") {
             const cx = (r.left + r.width / 2 - left) * SCALE;
             const cy = (r.top + r.height / 2 - top) * SCALE;
-            shapes += `<ellipse cx="${cx}" cy="${cy}" rx="${(r.width / 2) * SCALE}" ry="${(r.height / 2) * SCALE}"/>`;
-            return;
+            shape = `<ellipse cx="${cx}" cy="${cy}" rx="${(r.width / 2) * SCALE}" ry="${(r.height / 2) * SCALE}"`;
+          } else {
+            const l = Math.max(left, r.left);
+            const t = Math.max(top, r.top);
+            const w = Math.min(right, r.right) - l;
+            const h = Math.min(bottom, r.bottom) - t;
+            shape = `<rect x="${(l - left) * SCALE}" y="${(t - top) * SCALE}" width="${w * SCALE}" height="${h * SCALE}"`;
           }
-          const l = Math.max(left, r.left);
-          const t = Math.max(top, r.top);
-          const w = Math.min(right, r.right) - l;
-          const h = Math.min(bottom, r.bottom) - t;
-          shapes += `<rect x="${(l - left) * SCALE}" y="${(t - top) * SCALE}" width="${w * SCALE}" height="${h * SCALE}"/>`;
+          (el.getAttribute("data-cursor-theme") === "dark" ? darkShapes : lightShapes).push(shape);
         });
+        const paint = (shapes: string[], fill: string) =>
+          shapes.map((shape) => `${shape} fill="${fill}"/>`).join("");
 
-        dark.innerHTML = shapes;
-        light.innerHTML = shapes;
+        dark.innerHTML = paint(darkShapes, "#fff") + paint(lightShapes, "#000");
+        light.innerHTML = paint(darkShapes, "#000") + paint(lightShapes, "#fff");
         root.style.transform = `translate3d(${left}px, ${top}px, 0)`;
       };
 
@@ -115,8 +134,15 @@ export function Cursor() {
       document.addEventListener("transitionend", onTransition);
       window.addEventListener("blur", hide);
       html.addEventListener("mouseleave", hide);
+      document.addEventListener("cursor:raise", raise);
 
       return () => {
+        document.removeEventListener("cursor:raise", raise);
+        try {
+          root.hidePopover();
+        } catch {
+          // Not open, or popover unsupported.
+        }
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("scroll", onScroll, { capture: true });
         window.removeEventListener("resize", onScroll);
@@ -144,7 +170,13 @@ export function Cursor() {
   }, []);
 
   return (
-    <div ref={rootRef} className="cursor" data-visible="false" aria-hidden="true">
+    <div
+      ref={rootRef}
+      className="cursor"
+      data-visible="false"
+      aria-hidden="true"
+      popover="manual"
+    >
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         width={WIDTH}

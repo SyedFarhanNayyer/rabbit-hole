@@ -1,4 +1,5 @@
 import { FootprintTrail } from "@/components/home/FootprintTrail";
+import { HoleNav } from "@/components/home/HoleNav";
 import { IndustryLink } from "@/components/home/IndustryLink";
 import { Intro } from "@/components/home/Intro";
 import { leftTrail, rightTrail } from "@/components/home/trails";
@@ -16,11 +17,11 @@ export default function Home() {
       <h1 className="home__title">Chase the Rabbit</h1>
       <div className="home__body">
         <div className="stage">
-          <nav className="stage__holes" aria-label="Industries">
+          <HoleNav>
             {industries.map((industry) => (
               <IndustryLink key={industry.slug} industry={industry} />
             ))}
-          </nav>
+          </HoleNav>
         </div>
       </div>
       <Intro />

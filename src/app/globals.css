@@ -62,7 +62,7 @@ body {
   /* Prints land one per step and stay. The right trail waits for the
      left one to finish (--start-after = left trail's print count). */
   --step: 0.2s;
-  --intro: 2.6s;
+  --intro: 4.2s;
   position: absolute;
   pointer-events: none;
 }
@@ -155,7 +155,7 @@ html[data-intro-seen] .home__trail {
 }
 
 .hole:hover .hole__label {
-  transform: rotate(-7deg);
+  transform: translate(150px, 150px) rotate(-7deg) translate(-150px, -150px);
 }
 
 .is-intro .hole__disc,
@@ -164,7 +164,10 @@ html[data-intro-seen] .home__trail {
 }
 
 .hole__label {
-  transform-origin: 150px 150px;
+  /* Pivot written into the transform itself (artwork centre 150,150), so
+     the turn never depends on transform-origin, which scripts can overwrite. */
+  transform-origin: 0 0;
+  transform: translate(150px, 150px) rotate(0deg) translate(-150px, -150px);
   transition: transform 700ms var(--ease-out);
   fill: var(--color-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
@@ -221,15 +224,17 @@ html[data-intro-seen] .home__trail {
 
 .intro-veil {
   --r: 0px;
+  --x: 50%;
+  --y: 50%;
   position: fixed;
   inset: 0;
   z-index: 1000;
   background: var(--color-ink);
   pointer-events: none;
-  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 0.5px));
-  mask: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 0.5px));
+  -webkit-mask: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.5px));
+  mask: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.5px));
   /* Safety net: never leave the page covered if the script fails. */
-  animation: veil-failsafe 0.4s 4s forwards;
+  animation: veil-failsafe 0.4s 6s forwards;
 }
 
 @keyframes veil-failsafe {
@@ -249,34 +254,362 @@ html[data-intro-seen] .intro-veil {
   }
 }
 
-/* ---------- Industry pages ---------- */
+/* ---------- Page transition: down one hole, out of another ---------- */
+
+.hole-veil {
+  --r: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--color-ink);
+  pointer-events: none;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 0.5px));
+  mask: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 0.5px));
+}
+
+.hole-veil[hidden] {
+  display: none;
+}
+
+/* ---------- Industry pages: deal list (from the 2193-wide artboard) ---------- */
 
 .industry {
-  width: min(100% - 48px, var(--wrapper));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
   min-height: 100dvh;
-  margin-inline: auto;
-  padding-block: 32px 120px;
+  padding-bottom: 120px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.industry__header {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: min(100%, var(--wrapper));
+  padding-top: 60px;
 }
 
 .industry__back {
-  display: inline-block;
-  padding: 10px 0;
+  grid-column: 1;
+  justify-self: start;
+  /* Line up with the deal text: row inset + text inset on the artboard */
+  margin-left: max(24px, 7.313cqw);
+  padding: 12px 0;
   font-size: 16px;
+  line-height: 1;
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+  transition: text-underline-offset 300ms var(--ease-out);
+}
+
+.industry__back:hover {
+  text-underline-offset: 8px;
 }
 
 .industry__back:focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-paper);
   outline-offset: 4px;
 }
 
-.industry__title {
-  margin: 120px 0 0;
-  font-size: clamp(48px, 8vw, 120px);
+.industry__mark {
+  grid-column: 2;
+  margin: 0;
+  padding: 0 24px;
+  font-size: clamp(30px, 3.757vw, 52.6px);
   font-weight: 500;
-  line-height: 0.92;
-  letter-spacing: -0.03em;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767px) {
+  .industry__header {
+    grid-template-columns: 1fr;
+    row-gap: 28px;
+    padding-top: 24px;
+  }
+
+  .industry__back {
+    grid-row: 1;
+  }
+
+  .industry__mark {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .industry__back {
+    transition: none;
+  }
+}
+
+.deals {
+  container-type: inline-size;
+  width: min(100%, var(--wrapper));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deal {
+  /* Rows span x = 147 → 1985 of the artboard */
+  margin-inline: 6.707cqw 9.488cqw;
+  /* Rows rise into place one after another, top row first */
+  animation: deal-rise 1.2s var(--ease-out) both;
+  animation-delay: calc(0.45s + var(--i, 0) * 0.14s);
+}
+
+@keyframes deal-rise {
+  from {
+    opacity: 0;
+    translate: 0 72px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.deal:first-child {
+  margin-top: max(24px, 1.5cqw);
+}
+
+.deal + .deal {
+  border-top: 1px solid oklch(1 0 0 / 0.7);
+}
+
+.deal__button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  column-gap: 24px;
+  width: 100%;
+  padding: max(22px, 2.35cqw) 0.9cqw max(20px, 2.2cqw) 0.606cqw;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deal__button:focus-visible {
+  outline: 2px solid var(--color-paper);
+  outline-offset: -2px;
+}
+
+.deal__name {
+  grid-column: 1;
+  font-size: max(28px, 3.31cqw);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  transition: translate 600ms var(--ease-out);
+}
+
+.deal__meta,
+.deal__access {
+  font-size: max(13px, 1.42cqw);
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.deal__meta {
+  grid-column: 1;
+  margin-top: max(8px, 0.75cqw);
+}
+
+.deal__access {
+  grid-column: 2;
+  grid-row: 2;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 300ms var(--ease-out);
+}
+
+.deal__button:hover .deal__name {
+  translate: 0.9cqw 0;
+}
+
+.deal__button:hover .deal__access {
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal {
+    animation: none;
+  }
+
+  .deal__name {
+    transition: none;
+  }
+}
+
+/* ---------- Access popup ---------- */
+
+.access {
+  --scrim: 1;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.access[open] {
+  display: grid;
+  place-items: center;
+}
+
+.access::backdrop {
+  background: rgb(0 0 0 / calc(var(--scrim, 1) * 0.65));
+}
+
+.access__panel {
+  position: relative;
+  width: min(100%, 520px);
+  padding: 56px 40px 40px;
+  background: var(--color-paper);
+}
+
+.access__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+}
+
+.access__close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.access__close:hover {
+  background: oklch(0 0 0 / 0.06);
+}
+
+.access__close:focus-visible,
+.access__submit:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.access__deal {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.access__deal span {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+.access__title {
+  margin: 36px 0 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.access__body {
+  margin: 8px 0 0;
+  max-width: 44ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: oklch(0 0 0 / 0.72);
+}
+
+.field {
+  margin-top: 20px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid oklch(0 0 0 / 0.45);
+  border-radius: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.field__error {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #b3261e;
+}
+
+.access__submit {
+  margin-top: 28px;
+  height: 48px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.access__submit:hover {
+  background: oklch(0.3 0 0);
+}
+
+@media (max-width: 480px) {
+  .access__panel {
+    padding: 52px 24px 28px;
+  }
 }
 
 /* ---------- Custom cursor ---------- */
@@ -292,9 +625,15 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable]) {
 
 .cursor {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0 auto auto 0;
   z-index: var(--z-cursor);
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
   pointer-events: none;
   opacity: 0;
   transition: opacity 160ms var(--ease-out);
