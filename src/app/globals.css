@@ -62,7 +62,8 @@ body {
   /* Prints land one per step and stay. The right trail waits for the
      left one to finish (--start-after = left trail's print count). */
   --step: 0.2s;
-  --intro: 4.2s;
+  /* Counted from when the homepage is revealed (see .paw below). */
+  --intro: 0.6s;
   position: absolute;
   pointer-events: none;
 }
@@ -81,6 +82,12 @@ body {
   transform-origin: center;
   animation: paw-step 0.35s var(--ease-out) both;
   animation-delay: calc(var(--intro) + (var(--start-after) + var(--i)) * var(--step));
+  /* Held behind the Enter gate; a paused animation's delay does not run. */
+  animation-play-state: paused;
+}
+
+html[data-intro-seen] .paw {
+  animation-play-state: running;
 }
 
 @keyframes paw-step {
@@ -113,10 +120,6 @@ body {
   top: -1.571%;
   width: 25.547vw;
   aspect-ratio: 561.88 / 996.75;
-}
-
-html[data-intro-seen] .home__trail {
-  --intro: 0.3s;
 }
 
 /* One link per industry: a disc with its name on the lower arc */
@@ -220,41 +223,137 @@ html[data-intro-seen] .home__trail {
   }
 }
 
-/* ---------- Entrance veil: black, with a hole that opens from the centre ---------- */
+/* ---------- Entrance: the Enter gate and the rabbit film ---------- */
 
-.intro-veil {
-  --r: 0px;
-  --x: 50%;
-  --y: 50%;
+.gate {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: var(--color-ink);
-  pointer-events: none;
-  -webkit-mask: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.5px));
-  mask: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.5px));
-  /* Safety net: never leave the page covered if the script fails. */
-  animation: veil-failsafe 0.4s 6s forwards;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  background: var(--color-paper);
 }
 
-@keyframes veil-failsafe {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-html[data-intro-seen] .intro-veil {
+.gate[hidden],
+html[data-intro-seen] .gate:not(.is-playing) {
   display: none;
 }
 
+.gate__film {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.gate__ring,
+.gate__enter {
+  /* Above the film canvas. */
+  position: relative;
+  grid-area: 1 / 1;
+  transition:
+    opacity 400ms,
+    scale 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gate__ring {
+  width: clamp(200px, 30vmin, 320px);
+  height: clamp(200px, 30vmin, 320px);
+  overflow: visible;
+  pointer-events: none;
+  animation: gate-spin 18s linear infinite;
+}
+
+.gate__ring text {
+  fill: var(--color-ink);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 18px;
+  text-transform: uppercase;
+}
+
+@keyframes gate-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.gate__enter {
+  width: clamp(120px, 18vmin, 200px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: inherit;
+  font-size: clamp(14px, 1.6vmin, 17px);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gate__enter:hover {
+  scale: 1.05;
+}
+
+.gate__enter:active {
+  scale: 0.97;
+}
+
+.gate__enter:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 6px;
+}
+
+/* The drop entrance keeps the gate empty until the ball is placed. */
+.gate--drop .gate__ring,
+.gate--drop .gate__enter {
+  visibility: hidden;
+}
+
+/* Waiting for the film to load: a slow breath. */
+.gate.is-loading .gate__enter {
+  animation: gate-breathe 1.2s ease-in-out infinite;
+}
+
+@keyframes gate-breathe {
+  50% {
+    scale: 1.08;
+  }
+}
+
+.gate.is-playing .gate__ring,
+.gate.is-playing .gate__enter {
+  opacity: 0;
+  scale: 0.2;
+  pointer-events: none;
+}
+
+.gate.is-playing .gate__ring {
+  scale: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .intro-veil {
+  .gate {
     display: none;
   }
 }
 
 /* ---------- Page transition: down one hole, out of another ---------- */
+
+/* Rabbits bursting out of a clicked hole: the film is white where empty,
+   so multiplying it onto the white page leaves only the rabbits. */
+.hole-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
 
 .hole-veil {
   --r: 0px;

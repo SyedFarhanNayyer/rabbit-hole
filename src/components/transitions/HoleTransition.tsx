@@ -4,16 +4,25 @@ import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { gsap } from "@/lib/gsap";
 import { introState } from "@/lib/introState";
+import { introFrames } from "@/lib/introFrames";
+import { BURST, filmIfLoaded, loadFilm, pictureAt } from "@/lib/introFilm";
 
 type Dive = (link: HTMLAnchorElement) => boolean;
+type Burst = (link: HTMLAnchorElement) => void;
 type Climb = (fromSlug: string) => boolean;
 
 let activeDive: Dive | null = null;
+let activeBurst: Burst | null = null;
 let activeClimb: Climb | null = null;
 
 /** Fall into the hole behind `link`. Returns false if the caller should navigate normally. */
 export function diveInto(link: HTMLAnchorElement): boolean {
   return activeDive ? activeDive(link) : false;
+}
+
+/** Send a rabbit leaping out of the hole behind `link` (on hover or focus). */
+export function burstFrom(link: HTMLAnchorElement) {
+  activeBurst?.(link);
 }
 
 /** Climb back out of the hole for `fromSlug` to the homepage. Returns false to navigate normally. */
@@ -23,6 +32,7 @@ export function climbOut(fromSlug: string): boolean {
 
 const SPIN = 10;
 const HOLE_DURATION = 1.05;
+const MAX_DPR = 2;
 
 function coverRadius(x: number, y: number) {
   const w = window.innerWidth;
@@ -55,6 +65,9 @@ function holeShot(link: HTMLAnchorElement) {
     home,
     stage,
     fading,
+    cx,
+    cy,
+    r: d.width / 2,
     origin: `${cx - s.left}px ${cy - s.top}px`,
     // Scale at which the disc covers the whole screen.
     scale: (coverRadius(cx, cy) / (d.width / 2)) * 1.06,
@@ -70,6 +83,7 @@ function holeShot(link: HTMLAnchorElement) {
  */
 export function HoleTransition() {
   const veilRef = useRef<HTMLDivElement>(null);
+  const burstRef = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
   const pathname = usePathname();
   const run = useRef<{
@@ -158,7 +172,112 @@ export function HoleTransition() {
     });
   }, [afterPaint]);
 
+  const stopBurst = useRef<(() => void) | null>(null);
+
+  /**
+   * Play one rabbit leaping out of the intro film's hole, scaled and placed
+   * so its hole sits exactly on the disc. The film is white where it is
+   * empty and is multiplied onto the page, so only the rabbit shows: the
+   * film is seen through a slice around a single rabbit. A circle can name
+   * its direction (data-leap: left, right, up or down); otherwise discs in the
+   * top row send it over the top and discs in the bottom row under the
+   * bottom, to whichever side has room. Does nothing until the film has loaded.
+   */
+  const playBurst = useCallback((link: HTMLAnchorElement) => {
+    const canvas = burstRef.current;
+    const disc = link.querySelector(".hole__disc");
+    const images = filmIfLoaded("web");
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || !disc || run.current.busy || reducedMotion()) return;
+    if (!images) {
+      loadFilm("web").catch(() => {});
+      return;
+    }
+    stopBurst.current?.();
+    const box = disc.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    const r = box.width / 2;
+    const film = introFrames.web;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const k = r / BURST.radius;
+    const length = (BURST.to - BURST.from + 1) / film.fps;
+
+    const deg = Math.PI / 180;
+    const half = 22.5 * deg;
+
+    // Top row over the top, bottom row under the bottom; then whichever
+    // side has room: walk each path out from the disc and count the steps
+    // that land on another disc or off the screen. On a tie, head toward
+    // the middle of the screen.
+    const discs = [...document.querySelectorAll(".hole__disc")].map((el) => el.getBoundingClientRect());
+    const middle = discs.reduce((sum, d) => sum + d.top + d.height / 2, 0) / discs.length;
+    const below = cy > middle;
+    const others = discs.filter(
+      (d) => Math.abs(d.left + d.width / 2 - cx) > 1 || Math.abs(d.top + d.height / 2 - cy) > 1,
+    );
+    const blocked = (angle: number) => {
+      let hits = 0;
+      for (let step = 1.3; step <= 4; step += 0.3) {
+        const x = cx + Math.cos(angle * deg) * r * step;
+        const y = cy + Math.sin(angle * deg) * r * step;
+        if (x < 0 || x > w || y < 0 || y > h) hits++;
+        else if (others.some((d) => Math.hypot(x - (d.left + d.width / 2), y - (d.top + d.height / 2)) < d.width / 2 + r * 0.35)) hits++;
+      }
+      return hits;
+    };
+    const leap = link.dataset.leap;
+    const down = leap === "down" || (leap !== "up" && below);
+    const toLeft = down ? BURST.downLeft : BURST.upLeft;
+    const toRight = down ? BURST.downRight : BURST.upRight;
+    const left = blocked(toLeft);
+    const right = blocked(toRight);
+    const goLeft = left === right ? cx > w / 2 : left < right;
+    const heading =
+      leap === "left" ? BURST.left : leap === "right" ? BURST.right : goLeft ? toLeft : toRight;
+    const centre = heading * deg;
+
+    let shown = 0;
+    const start = performance.now();
+    const tick = () => {
+      const f = BURST.from + ((performance.now() - start) / 1000) * film.fps;
+      const picture = pictureAt(film, Math.min(f, BURST.to));
+      if (picture === shown) return;
+      shown = picture;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, Math.hypot(w, h), centre - half, centre + half);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(images[picture - 1], cx - BURST.x * k, cy - BURST.y * k, film.width * k, film.height * k);
+      ctx.restore();
+    };
+    const stop = () => {
+      gsap.ticker.remove(tick);
+      gsap.killTweensOf(canvas);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      gsap.set(canvas, { clearProps: "opacity" });
+      if (stopBurst.current === stop) stopBurst.current = null;
+    };
+    stopBurst.current = stop;
+
+    gsap.set(canvas, { opacity: 1 });
+    tick();
+    gsap.ticker.add(tick);
+    // The rabbit fades as it reaches the end of its leap.
+    gsap.to(canvas, { opacity: 0, duration: 0.35, ease: "power1.in", delay: length * 0.75, onComplete: stop });
+  }, []);
+
   useEffect(() => {
+    activeBurst = playBurst;
     activeDive = (link) => {
       const state = run.current;
       const veil = veilRef.current;
@@ -173,6 +292,13 @@ export function HoleTransition() {
       router.prefetch(href);
 
       shot.home.style.pointerEvents = "none";
+
+      // A rabbit still mid-leap would not follow the zoom; let it vanish.
+      const canvas = burstRef.current;
+      if (stopBurst.current && canvas) {
+        gsap.killTweensOf(canvas);
+        gsap.to(canvas, { opacity: 0, duration: 0.2, onComplete: () => stopBurst.current?.() });
+      }
 
       const tl = gsap
         .timeline()
@@ -238,9 +364,10 @@ export function HoleTransition() {
 
     return () => {
       activeDive = null;
+      activeBurst = null;
       activeClimb = null;
     };
-  }, [router, surface, emerge]);
+  }, [router, surface, emerge, playBurst]);
 
   useEffect(() => {
     const state = run.current;
@@ -249,5 +376,10 @@ export function HoleTransition() {
     else surface();
   }, [pathname, surface, emerge]);
 
-  return <div ref={veilRef} className="hole-veil" aria-hidden="true" hidden />;
+  return (
+    <>
+      <canvas ref={burstRef} className="hole-burst" aria-hidden="true" />
+      <div ref={veilRef} className="hole-veil" aria-hidden="true" hidden />
+    </>
+  );
 }

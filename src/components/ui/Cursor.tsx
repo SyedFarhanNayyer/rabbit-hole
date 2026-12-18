@@ -71,10 +71,11 @@ export function Cursor() {
         const right = left + WIDTH;
         const bottom = top + HEIGHT;
 
-        // Dark areas paint the carrot white; light areas laid over them
-        // (a white popup on a black page) paint it back to its real colours.
-        const darkShapes: string[] = [];
-        const lightShapes: string[] = [];
+        // Dark areas paint the carrot white, light areas paint it back to its
+        // real colours. Areas are painted in page order, so one that comes
+        // later (a white popup on a black page, a black button on a white
+        // gate) sits on top of the ones before it.
+        const shapes: { shape: string; isDark: boolean }[] = [];
         document.querySelectorAll(THEMED_SELECTOR).forEach((el) => {
           const r = el.getBoundingClientRect();
           if (r.right <= left || r.left >= right || r.bottom <= top || r.top >= bottom) {
@@ -92,13 +93,15 @@ export function Cursor() {
             const h = Math.min(bottom, r.bottom) - t;
             shape = `<rect x="${(l - left) * SCALE}" y="${(t - top) * SCALE}" width="${w * SCALE}" height="${h * SCALE}"`;
           }
-          (el.getAttribute("data-cursor-theme") === "dark" ? darkShapes : lightShapes).push(shape);
+          shapes.push({ shape, isDark: el.getAttribute("data-cursor-theme") === "dark" });
         });
-        const paint = (shapes: string[], fill: string) =>
-          shapes.map((shape) => `${shape} fill="${fill}"/>`).join("");
+        const paint = (darkFill: string, lightFill: string) =>
+          shapes
+            .map(({ shape, isDark }) => `${shape} fill="${isDark ? darkFill : lightFill}"/>`)
+            .join("");
 
-        dark.innerHTML = paint(darkShapes, "#fff") + paint(lightShapes, "#000");
-        light.innerHTML = paint(darkShapes, "#000") + paint(lightShapes, "#fff");
+        dark.innerHTML = paint("#fff", "#000");
+        light.innerHTML = paint("#000", "#fff");
         root.style.transform = `translate3d(${left}px, ${top}px, 0)`;
       };
 

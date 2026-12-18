@@ -21,7 +21,7 @@ export function IndustryLink({ industry }: { industry: Industry }) {
   } as CSSProperties;
 
   return (
-    <Link href={`/${industry.slug}`} className="hole" style={style}>
+    <Link href={`/${industry.slug}`} className="hole" style={style} data-leap={industry.leap}>
       <span className="sr-only">{industry.title}</span>
       <svg
         className="hole__art"
