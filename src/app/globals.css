@@ -146,22 +146,15 @@ html[data-intro-seen] .paw {
   pointer-events: auto;
 }
 
+/* The disc stays still on hover; only its label turns. */
 .hole__disc {
   fill: var(--color-ink);
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 600ms var(--ease-out);
-}
-
-.hole:hover .hole__disc {
-  transform: scale(1.04);
 }
 
 .hole:hover .hole__label {
   transform: translate(150px, 150px) rotate(-7deg) translate(-150px, -150px);
 }
 
-.is-intro .hole__disc,
 .is-intro .hole__label {
   transition: none;
 }
@@ -217,7 +210,6 @@ html[data-intro-seen] .paw {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hole__disc,
   .hole__label {
     transition: none;
   }
