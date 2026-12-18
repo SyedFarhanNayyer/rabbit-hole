@@ -62,6 +62,7 @@ body {
   /* Prints land one per step and stay. The right trail waits for the
      left one to finish (--start-after = left trail's print count). */
   --step: 0.2s;
+  --intro: 2.6s;
   position: absolute;
   pointer-events: none;
 }
@@ -79,7 +80,7 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: paw-step 0.35s var(--ease-out) both;
-  animation-delay: calc((var(--start-after) + var(--i)) * var(--step));
+  animation-delay: calc(var(--intro) + (var(--start-after) + var(--i)) * var(--step));
 }
 
 @keyframes paw-step {
@@ -112,6 +113,10 @@ body {
   top: -1.571%;
   width: 25.547vw;
   aspect-ratio: 561.88 / 996.75;
+}
+
+html[data-intro-seen] .home__trail {
+  --intro: 0.3s;
 }
 
 /* One link per industry: a disc with its name on the lower arc */
@@ -149,7 +154,18 @@ body {
   transform: scale(1.04);
 }
 
+.hole:hover .hole__label {
+  transform: rotate(-7deg);
+}
+
+.is-intro .hole__disc,
+.is-intro .hole__label {
+  transition: none;
+}
+
 .hole__label {
+  transform-origin: 150px 150px;
+  transition: transform 700ms var(--ease-out);
   fill: var(--color-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 34.5px;
@@ -195,8 +211,41 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hole__disc {
+  .hole__disc,
+  .hole__label {
     transition: none;
+  }
+}
+
+/* ---------- Entrance veil: black, with a hole that opens from the centre ---------- */
+
+.intro-veil {
+  --r: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--color-ink);
+  pointer-events: none;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 0.5px));
+  mask: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 0.5px));
+  /* Safety net: never leave the page covered if the script fails. */
+  animation: veil-failsafe 0.4s 4s forwards;
+}
+
+@keyframes veil-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+html[data-intro-seen] .intro-veil {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-veil {
+    display: none;
   }
 }
 

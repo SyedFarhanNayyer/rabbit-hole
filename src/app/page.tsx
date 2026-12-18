@@ -1,5 +1,6 @@
 import { FootprintTrail } from "@/components/home/FootprintTrail";
 import { IndustryLink } from "@/components/home/IndustryLink";
+import { Intro } from "@/components/home/Intro";
 import { leftTrail, rightTrail } from "@/components/home/trails";
 import { industries } from "@/lib/industries";
 
@@ -22,6 +23,7 @@ export default function Home() {
           </nav>
         </div>
       </div>
+      <Intro />
     </main>
   );
 }
