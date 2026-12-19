@@ -9,7 +9,12 @@ const CENTER = SIZE / 2;
 const DISC_R = 100;
 const LABEL_R = 133;
 
-const arc = `M ${CENTER - LABEL_R} ${CENTER} A ${LABEL_R} ${LABEL_R} 0 0 0 ${CENTER + LABEL_R} ${CENTER}`;
+// The arc runs a little past half a circle (LIFT degrees above the centre line
+// on each side) so long labels keep their dots; its midpoint stays at the bottom.
+const LIFT = (25 * Math.PI) / 180;
+const ARC_DX = LABEL_R * Math.cos(LIFT);
+const ARC_Y = (CENTER - LABEL_R * Math.sin(LIFT)).toFixed(2);
+const arc = `M ${(CENTER - ARC_DX).toFixed(2)} ${ARC_Y} A ${LABEL_R} ${LABEL_R} 0 1 0 ${(CENTER + ARC_DX).toFixed(2)} ${ARC_Y}`;
 
 export function IndustryLink({ industry }: { industry: Industry }) {
   const arcId = `arc-${industry.slug}`;
