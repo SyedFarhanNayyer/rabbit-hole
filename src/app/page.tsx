@@ -1,5 +1,5 @@
 import { HomePage } from "@/components/home/HomePage";
 
 export default function Home() {
-  return <HomePage />;
+  return <HomePage entrance="drop" />;
 }

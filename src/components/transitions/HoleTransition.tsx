@@ -20,7 +20,7 @@ export function diveInto(link: HTMLAnchorElement): boolean {
   return activeDive ? activeDive(link) : false;
 }
 
-/** Send a rabbit leaping out of the hole behind `link` (on hover or focus). */
+/** Send rabbits leaping out of the hole behind `link` (on hover or focus). */
 export function burstFrom(link: HTMLAnchorElement) {
   activeBurst?.(link);
 }
@@ -175,13 +175,11 @@ export function HoleTransition() {
   const stopBurst = useRef<(() => void) | null>(null);
 
   /**
-   * Play one rabbit leaping out of the intro film's hole, scaled and placed
+   * Play the rabbits leaping out of the intro film's hole, scaled and placed
    * so its hole sits exactly on the disc. The film is white where it is
-   * empty and is multiplied onto the page, so only the rabbit shows: the
-   * film is seen through a slice around a single rabbit. A circle can name
-   * its direction (data-leap: left, right, up or down); otherwise discs in the
-   * top row send it over the top and discs in the bottom row under the
-   * bottom, to whichever side has room. Does nothing until the film has loaded.
+   * empty and is multiplied onto the page, so only the rabbits show: the
+   * film is seen through one slice per rabbit, keeping just the four that
+   * leave over the top. Does nothing until the film has loaded.
    */
   const playBurst = useCallback((link: HTMLAnchorElement) => {
     const canvas = burstRef.current;
@@ -204,42 +202,15 @@ export function HoleTransition() {
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    const k = r / BURST.radius;
+    // Film hole matched to the disc, then shrunk a little so the rabbits read
+    // smaller; the film's own hole stays hidden inside the black disc.
+    const k = (r / BURST.radius) * 0.72;
     const length = (BURST.to - BURST.from + 1) / film.fps;
 
     const deg = Math.PI / 180;
     const half = 22.5 * deg;
-
-    // Top row over the top, bottom row under the bottom; then whichever
-    // side has room: walk each path out from the disc and count the steps
-    // that land on another disc or off the screen. On a tie, head toward
-    // the middle of the screen.
-    const discs = [...document.querySelectorAll(".hole__disc")].map((el) => el.getBoundingClientRect());
-    const middle = discs.reduce((sum, d) => sum + d.top + d.height / 2, 0) / discs.length;
-    const below = cy > middle;
-    const others = discs.filter(
-      (d) => Math.abs(d.left + d.width / 2 - cx) > 1 || Math.abs(d.top + d.height / 2 - cy) > 1,
-    );
-    const blocked = (angle: number) => {
-      let hits = 0;
-      for (let step = 1.3; step <= 4; step += 0.3) {
-        const x = cx + Math.cos(angle * deg) * r * step;
-        const y = cy + Math.sin(angle * deg) * r * step;
-        if (x < 0 || x > w || y < 0 || y > h) hits++;
-        else if (others.some((d) => Math.hypot(x - (d.left + d.width / 2), y - (d.top + d.height / 2)) < d.width / 2 + r * 0.35)) hits++;
-      }
-      return hits;
-    };
-    const leap = link.dataset.leap;
-    const down = leap === "down" || (leap !== "up" && below);
-    const toLeft = down ? BURST.downLeft : BURST.upLeft;
-    const toRight = down ? BURST.downRight : BURST.upRight;
-    const left = blocked(toLeft);
-    const right = blocked(toRight);
-    const goLeft = left === right ? cx > w / 2 : left < right;
-    const heading =
-      leap === "left" ? BURST.left : leap === "right" ? BURST.right : goLeft ? toLeft : toRight;
-    const centre = heading * deg;
+    // One slice per rabbit that leaves through the top half of the hole.
+    const slices = BURST.top.map((angle) => angle * deg);
 
     let shown = 0;
     const start = performance.now();
@@ -252,9 +223,12 @@ export function HoleTransition() {
       ctx.clearRect(0, 0, w, h);
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, Math.hypot(w, h), centre - half, centre + half);
-      ctx.closePath();
+      const reach = Math.hypot(w, h);
+      for (const centre of slices) {
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, reach, centre - half, centre + half);
+        ctx.closePath();
+      }
       ctx.clip();
       ctx.drawImage(images[picture - 1], cx - BURST.x * k, cy - BURST.y * k, film.width * k, film.height * k);
       ctx.restore();

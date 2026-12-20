@@ -254,15 +254,15 @@ html[data-intro-seen] .gate:not(.is-playing) {
   height: clamp(200px, 30vmin, 320px);
   overflow: visible;
   pointer-events: none;
-  animation: gate-spin 18s linear infinite;
+  animation: gate-spin 36s linear infinite;
 }
 
 .gate__ring text {
   fill: var(--color-ink);
   /* Sized so the name wraps the whole ring with about a space between letters. */
-  font-size: 46px;
+  font-size: 40px;
   font-weight: 600;
-  letter-spacing: 10.5px;
+  letter-spacing: 13.8px;
   text-transform: uppercase;
 }
 
@@ -427,18 +427,19 @@ html[data-intro-seen] .gate:not(.is-playing) {
 @media (max-width: 767px) {
   .industry__header {
     grid-template-columns: 1fr;
-    row-gap: 28px;
-    padding-top: 24px;
+    row-gap: 16px;
+    padding-top: 48px;
+  }
+
+  /* Phones: the heading first, Back to home underneath it */
+  .industry__mark {
+    grid-column: 1;
+    grid-row: 1;
+    text-align: center;
   }
 
   .industry__back {
-    grid-row: 1;
-  }
-
-  .industry__mark {
-    grid-column: 1;
     grid-row: 2;
-    text-align: center;
   }
 }
 

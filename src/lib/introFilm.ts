@@ -10,15 +10,9 @@ export const BURST = {
   x: 962,
   y: 538,
   radius: 182,
-  /** Directions (degrees clockwise from pointing right) of the rabbits that
-   *  leave over the top and under the bottom, to the left and to the right. */
-  upLeft: 245,
-  upRight: 295,
-  downLeft: 112,
-  downRight: 62,
-  /** The two that run out level: to the left and to the right, a little upward. */
-  left: 197,
-  right: 340,
+  /** Directions (degrees clockwise from pointing right) of the four rabbits
+   *  that leave through the top half: left, up-left, up-right and right. */
+  top: [197, 245, 295, 340],
 } as const;
 
 const loading = new Map<FilmName, Promise<HTMLImageElement[]>>();
