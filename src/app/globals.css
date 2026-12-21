@@ -335,6 +335,397 @@ html[data-intro-seen] .gate:not(.is-playing) {
   }
 }
 
+/* ---------- After the film: the form circle over the rabbit loop ---------- */
+
+.gate.is-lead {
+  background: var(--color-ink);
+}
+
+/* Fades in partway through the film; the circle zooms out of the hole. */
+.lead {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.lead[hidden] {
+  display: none;
+}
+
+.lead.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The loop sits hidden until the film ends, then takes over with a cut. */
+.lead__film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lead__form {
+  position: relative;
+  grid-area: 1 / 1;
+  width: min(86vmin, 560px);
+  height: min(86vmin, 560px);
+  transform: scale(0.05);
+  opacity: 0;
+  transition:
+    transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 500ms ease;
+}
+
+.lead.is-visible .lead__form {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.lead.is-visible .lead__form.is-hiding {
+  transform: scale(0.05);
+  opacity: 0;
+}
+
+.lead__circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: clamp(28px, 7vmin, 64px);
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 30px 80px oklch(0 0 0 / 0.35);
+}
+
+.lead__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vmin, 20px);
+  width: 100%;
+  max-width: 420px;
+}
+
+.lead__field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.lead__label {
+  font-size: clamp(16px, 2.2vmin, 22px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.lead__input {
+  width: 100%;
+  padding: clamp(10px, 1.6vmin, 14px) 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: clamp(16px, 1.9vmin, 18px);
+  text-align: center;
+  outline: none;
+}
+
+.lead__input:focus-visible {
+  box-shadow: 0 0 0 2px oklch(1 0 0 / 0.6);
+}
+
+.lead__field.has-error .lead__input {
+  box-shadow: 0 0 0 2px #ff8a8a;
+}
+
+/* Spam trap: out of sight, filled in only by bots. */
+.lead__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.lead__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lead__checks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vmin, 10px);
+  align-self: center;
+  margin: clamp(6px, 1.2vmin, 12px) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.lead__check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.lead__check input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lead__dot {
+  flex: none;
+  width: clamp(16px, 2.2vmin, 22px);
+  height: clamp(16px, 2.2vmin, 22px);
+  border: 2px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-paper);
+  transition: background 150ms ease;
+}
+
+.lead__check input:checked + .lead__dot {
+  box-shadow: inset 0 0 0 3px var(--color-ink);
+}
+
+.lead__check input:focus-visible + .lead__dot {
+  outline: 2px solid oklch(1 0 0 / 0.7);
+  outline-offset: 2px;
+}
+
+.lead__checks.has-error .lead__dot {
+  border-color: #ff8a8a;
+}
+
+.lead__check-label {
+  font-size: clamp(15px, 2vmin, 19px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Errors hang below their field so nothing shifts when they appear. */
+.lead__error {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #ff8a8a;
+  text-align: center;
+  pointer-events: none;
+}
+
+.lead__status {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 80%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: oklch(0 0 0 / 0.7);
+  color: #ff8a8a;
+  font-size: clamp(11px, 1.3vmin, 13px);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-align: center;
+  transform: translate(-50%, clamp(8px, 1.5vmin, 16px));
+  pointer-events: none;
+}
+
+.lead__status:empty {
+  display: none;
+}
+
+.lead__button {
+  width: clamp(90px, 14vmin, 140px);
+  height: clamp(90px, 14vmin, 140px);
+  border: 4px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: inherit;
+  font-size: clamp(13px, 1.6vmin, 17px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 20px 50px oklch(0 0 0 / 0.3);
+  cursor: pointer;
+  transition: scale 150ms ease;
+}
+
+.lead__button:hover {
+  scale: 1.05;
+}
+
+.lead__button:active {
+  scale: 0.97;
+}
+
+.lead__button:focus-visible {
+  outline: 2px solid var(--color-paper);
+  outline-offset: 4px;
+}
+
+/* Submit hangs below the circle with a clear gap. */
+.lead__submit {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% clamp(16px, 3vmin, 32px);
+}
+
+/* The way on to the deals: the inverse of Submit, a white disc with a black
+   rim and a thin white outer ring, so it reads over both the white rabbits
+   and the black of the loop. */
+.lead__deals {
+  position: absolute;
+  top: clamp(20px, 3vw, 44px);
+  right: clamp(20px, 3vw, 44px);
+  border-color: var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow:
+    0 0 0 3px var(--color-paper),
+    0 20px 50px oklch(0 0 0 / 0.55);
+}
+
+.lead__deals:focus-visible {
+  outline-offset: 8px;
+}
+
+.lead__thanks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease 200ms;
+}
+
+.lead__thanks.is-visible {
+  opacity: 1;
+}
+
+.lead__thanks p {
+  margin: 0;
+  padding: 22px 28px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  font-size: clamp(14px, 1.8vmin, 18px);
+  letter-spacing: 0.06em;
+  box-shadow: 0 20px 50px oklch(0 0 0 / 0.35);
+}
+
+@media (max-width: 767px) {
+  .lead__field {
+    width: 80%;
+    margin: 0 auto;
+  }
+
+  .lead__form {
+    width: min(94vw, 94vmin);
+    height: min(94vw, 94vmin);
+  }
+
+  .lead__circle {
+    padding: clamp(36px, 9vw, 56px) clamp(28px, 8vw, 44px);
+  }
+
+  .lead__inner {
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  .lead__label {
+    font-size: 14px;
+    letter-spacing: 0.16em;
+  }
+
+  .lead__input {
+    padding: 10px 14px;
+    font-size: 16px;
+  }
+
+  .lead__checks {
+    align-self: stretch;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+    max-width: 200px;
+    margin: 4px auto 0;
+    padding-left: clamp(8px, 4vw, 24px);
+  }
+
+  .lead__check {
+    gap: 8px;
+  }
+
+  .lead__dot {
+    width: 12px;
+    height: 12px;
+    border-width: 1.5px;
+  }
+
+  .lead__deals {
+    width: 72px;
+    height: 72px;
+    border-width: 3px;
+    font-size: 12px;
+  }
+
+  .lead__check-label {
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .lead__circle {
+    padding: 32px 22px;
+  }
+
+  .lead__label {
+    font-size: 12px;
+  }
+
+  .lead__check-label {
+    font-size: 10px;
+  }
+}
+
 /* ---------- Page transition: down one hole, out of another ---------- */
 
 /* Rabbits bursting out of a clicked hole: the film is white where empty,

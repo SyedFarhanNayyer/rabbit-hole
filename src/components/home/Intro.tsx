@@ -5,8 +5,11 @@ import { gsap, SplitText, useGSAP } from "@/lib/gsap";
 import { introState } from "@/lib/introState";
 import { introFrames } from "@/lib/introFrames";
 import { loadFilm, pictureAt } from "@/lib/introFilm";
+import { LeadForm } from "@/components/home/LeadForm";
 
 const MAX_DPR = 2;
+/** The form appears at this share of the film, as the hole opens up. */
+const LEAD_AT = 0.55;
 
 /** How the Enter gate first appears: already in place, or dropped in as a ball. */
 export type IntroEntrance = "gate" | "drop";
@@ -14,8 +17,10 @@ export type IntroEntrance = "gate" | "drop";
 /**
  * Homepage entrance. An Enter gate (the brand ring turning around a black
  * hole) waits for a click; then a rabbit runs in, dives into the hole and a
- * ring of rabbits bursts back out. As they scatter, the homepage takes over:
- * the title rises, the holes open and their labels slide round.
+ * ring of rabbits bursts back out. The black hole then grows into a circle
+ * holding the investor form, over a looping kaleidoscope of rabbits, with a
+ * Deals button on the right. Deals opens the homepage: the title rises, the
+ * holes open and their labels slide round.
  * With the "drop" entrance, the gate arrives first as a black ball that
  * falls in from the top-left, bounces to rest in the middle and grows into
  * the Enter button, with the ring fading in around it.
@@ -27,13 +32,19 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const enterRef = useRef<HTMLButtonElement>(null);
   const ringRef = useRef<SVGSVGElement>(null);
+  const leadRef = useRef<HTMLDivElement>(null);
+  const loopRef = useRef<HTMLVideoElement>(null);
+  const dealsRef = useRef<HTMLButtonElement>(null);
 
   useGSAP(() => {
     const gate = gateRef.current;
     const canvas = canvasRef.current;
     const enter = enterRef.current;
+    const lead = leadRef.current;
+    const loop = loopRef.current;
+    const deals = dealsRef.current;
     const home = gate?.closest<HTMLElement>(".home");
-    if (!gate || !canvas || !enter || !home) return;
+    if (!gate || !canvas || !enter || !lead || !loop || !deals || !home) return;
     const root = document.documentElement;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48,6 +59,9 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
     const set = introFrames[name];
     const frames = loadFilm(name);
     frames.catch(() => {});
+    // The loop that plays behind the form starts loading straight away.
+    loop.src = `/loop/${name}.mp4`;
+    loop.preload = "auto";
 
     // The homepage entrance, held until the rabbits are out.
     const title = home.querySelector<HTMLElement>(".home__title");
@@ -107,7 +121,7 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
     window.addEventListener("resize", redraw);
 
     const handOff = () => {
-      // The rabbits scatter and fade; the homepage opens underneath.
+      // Deals: the loop fades and the homepage opens underneath.
       root.dataset.introSeen = "";
       behind.forEach((el) => (el.inert = false));
       reveal.play();
@@ -117,19 +131,45 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
         ease: "power2.out",
         onComplete: () => {
           gate.hidden = true;
+          loop.pause();
           window.removeEventListener("resize", redraw);
         },
       });
     };
 
+    // Partway through the film (as the hole opens into the kaleidoscope)
+    // the form circle zooms out of it; CSS runs the fade and the zoom.
+    let byKeyboard = false;
+    let leadShown = false;
+    const showLead = () => {
+      if (leadShown) return;
+      leadShown = true;
+      lead.hidden = false;
+      // Let the hidden state paint first so the transition runs.
+      requestAnimationFrame(() => requestAnimationFrame(() => lead.classList.add("is-visible")));
+      if (byKeyboard) {
+        window.setTimeout(() => lead.querySelector<HTMLInputElement>('input[name="name"]')?.focus(), 700);
+      }
+    };
+
+    // The film's last picture is the loop's first, so the loop takes over
+    // with a straight cut as soon as it can play.
+    const startLoop = () => {
+      gate.classList.add("is-lead");
+      loop.addEventListener("playing", () => gsap.set(loop, { opacity: 1 }), { once: true });
+      loop.play().catch(() => {});
+    };
+
     const play = () => {
       gate.classList.add("is-playing");
       const start = performance.now();
+      const reveal = set.end * LEAD_AT;
       const tick = () => {
         const f = ((performance.now() - start) / 1000) * set.fps;
+        if (f >= reveal) showLead();
         if (f >= set.end) {
           gsap.ticker.remove(tick);
-          handOff();
+          startLoop();
           return;
         }
         const picture = pictureAt(set, f);
@@ -175,6 +215,9 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
     const onEnter = () => {
       if (started || !ready) return;
       started = true;
+      byKeyboard = enter.matches(":focus-visible");
+      // Gone from view; keep it out of reach too.
+      enter.inert = true;
       gate.classList.add("is-loading");
       frames
         .then((loaded) => {
@@ -183,16 +226,28 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
           play();
         })
         .catch(() => {
-          // Without the animation, go straight to the page.
+          // Without the animation, go straight to the form.
           gate.classList.remove("is-loading");
-          handOff();
+          gate.classList.add("is-playing");
+          showLead();
+          startLoop();
         });
     };
     enter.addEventListener("click", onEnter);
 
+    let leaving = false;
+    const onDeals = () => {
+      if (leaving) return;
+      leaving = true;
+      handOff();
+    };
+    deals.addEventListener("click", onDeals);
+
     return () => {
       behind.forEach((el) => (el.inert = false));
       enter.removeEventListener("click", onEnter);
+      deals.removeEventListener("click", onDeals);
+      loop.pause();
       window.removeEventListener("resize", redraw);
     };
   }, { dependencies: [entrance] });
@@ -223,6 +278,19 @@ export function Intro({ entrance = "gate" }: { entrance?: IntroEntrance }) {
       >
         Enter
       </button>
+      <div ref={leadRef} className="lead" data-cursor-theme="dark" hidden>
+        <video ref={loopRef} className="lead__film" muted loop playsInline preload="none" aria-hidden="true" />
+        <LeadForm />
+        <button
+          ref={dealsRef}
+          type="button"
+          className="lead__button lead__deals"
+          data-cursor-theme="light"
+          data-cursor-shape="circle"
+        >
+          Deals
+        </button>
+      </div>
     </div>
   );
 }
